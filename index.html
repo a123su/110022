@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>陪玩接单注册平台</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Microsoft YaHei", sans-serif;
+    }
+    body {
+      background-color: #f0f0f2;
+    }
+    .wrap {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 18px 15px;
+    }
+    .title-head {
+      text-align: center;
+      padding: 24px 0;
+      font-size: 22px;
+      color: #2c2c2c;
+    }
+    .tab-switch {
+      display: flex;
+      background: #e1e1e3;
+      border-radius: 4px;
+      margin-bottom: 22px;
+    }
+    .tab-item {
+      width: 50%;
+      padding: 13px;
+      text-align: center;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .tab-item.active {
+      background: #ffffff;
+      border-radius: 4px;
+    }
+    .form-card {
+      background: #ffffff;
+      border: 1px solid #cccccc;
+      padding: 22px 18px;
+      border-radius: 5px;
+    }
+    .form-row {
+      margin-bottom: 17px;
+    }
+    label {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 6px;
+      color: #3a3a3a;
+    }
+    input, select {
+      width: 100%;
+      padding: 12px 10px;
+      border: 1px solid #bbbbbb;
+      background: #f7f7f7;
+      font-size: 15px;
+      border-radius: 2px;
+    }
+    .submit-btn {
+      width: 100%;
+      padding: 13px;
+      background: #444446;
+      color: #fff;
+      border: none;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .note-text {
+      margin-top: 15px;
+      font-size: 12px;
+      color: #666666;
+      text-align: center;
+    }
+    .hide-box {
+      display: none;
+    }
+    .info-panel {
+      background: #fff;
+      border: 1px solid #cccccc;
+      padding: 20px;
+      border-radius: 5px;
+    }
+    .info-line {
+      padding: 10px 0;
+      border-bottom: 1px solid #eeeeee;
+      font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h2 class="title-head">陪玩接单平台</h2>
+  <div class="tab-switch">
+    <div class="tab-item active" onclick="changeTab('reg')">账号注册</div>
+    <div class="tab-item" onclick="changeTab('login')">账号登录</div>
+  </div>
+
+  <!--注册表单-->
+  <div id="regContainer" class="form-card">
+    <div class="form-row">
+      <label>昵称姓名</label>
+      <input type="text" id="regName" placeholder="填写注册昵称">
+    </div>
+    <div class="form-row">
+      <label>性别</label>
+      <select id="regGender">
+        <option>男</option>
+        <option>女</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>年龄</label>
+      <input type="number" id="regAge" placeholder="未满16周岁禁止注册">
+    </div>
+    <div class="form-row">
+      <label>主营陪玩游戏</label>
+      <input type="text" id="regGame" placeholder="输入接单游戏名称">
+    </div>
+    <div class="form-row">
+      <label>登录密码</label>
+      <input type="password" id="regPwd" placeholder="自定义账号密码">
+    </div>
+    <button class="submit-btn" onclick="userRegister()">提交注册信息</button>
+    <div class="note-text">注册数据自动云端同步后台管理系统</div>
+  </div>
+
+  <!--登录表单-->
+  <div id="loginContainer" class="form-card hide-box">
+    <div class="form-row">
+      <label>注册昵称</label>
+      <input type="text" id="loginNick">
+    </div>
+    <div class="form-row">
+      <label>账号密码</label>
+      <input type="password" id="loginPassword">
+    </div>
+    <button class="submit-btn" onclick="userLogin()">登录个人主页</button>
+  </div>
+
+  <!--个人资料展示-->
+  <div id="userInfoPage" class="hide-box">
+    <div class="info-panel">
+      <div class="info-line">姓名：<span id="showNick"></span></div>
+      <div class="info-line">性别：<span id="showSex"></span></div>
+      <div class="info-line">年龄：<span id="showAge"></span></div>
+      <div class="info-line">陪玩项目：<span id="showGameName"></span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 已填入你的Supabase参数
+const SUPABASE_URL = "https://bmgnlephlybmuigixrlh.supabase.co";
+const SUPABASE_ANON_KEY = "sb_secret_ZTZYNCqVp2t73cwb2V5bwQ_ZdGeJdfX";
+const client = supabase.createClient(SUPABASE_URL.trim(), SUPABASE_ANON_KEY.trim());
+
+//标签切换
+function changeTab(type) {
+  document.getElementById('regContainer').classList.add('hide-box');
+  document.getElementById('loginContainer').classList.add('hide-box');
+  document.getElementById('userInfoPage').classList.add('hide-box');
+  let tabs = document.querySelectorAll('.tab-item');
+  tabs[0].classList.remove('active');
+  tabs[1].classList.remove('active');
+  if(type === "reg"){
+    document.getElementById('regContainer').classList.remove('hide-box');
+    tabs[0].classList.add('active');
+  }else{
+    document.getElementById('loginContainer').classList.remove('hide-box');
+    tabs[1].classList.add('active');
+  }
+}
+
+//用户注册逻辑
+async function userRegister(){
+  let name = document.getElementById("regName").value.trim();
+  let gender = document.getElementById("regGender").value;
+  let age = parseInt(document.getElementById("regAge").value);
+  let game = document.getElementById("regGame").value.trim();
+  let pwd = document.getElementById("regPwd").value.trim();
+
+  if(!name || !game || !pwd){
+    alert("所有填写内容禁止为空");
+    return;
+  }
+  if(isNaN(age) || age < 16){
+    alert("系统硬性规定：年龄不足16周岁无法注册");
+    return;
+  }
+
+  //校验昵称重复
+  const {data: repeatData} = await client.from("play_info").select("username").eq("username", name);
+  if(repeatData.length > 0){
+    alert("该昵称已经被占用，请更换昵称");
+    return;
+  }
+
+  //写入云端数据库
+  const {error} = await client.from("play_info").insert([
+    {username:name,gender:gender,age:age,game:game,password:pwd}
+  ]);
+  if(error){
+    alert("注册失败："+error.message);
+    return;
+  }
+  alert("注册成功，数据已上传云端，可以前往登录");
+  //清空输入框
+  document.getElementById("regName").value = "";
+  document.getElementById("regAge").value = "";
+  document.getElementById("regGame").value = "";
+  document.getElementById("regPwd").value = "";
+  changeTab("login");
+}
+
+//用户账号登录
+async function userLogin(){
+  let inputName = document.getElementById("loginNick").value.trim();
+  let inputPwd = document.getElementById("loginPassword").value.trim();
+  const {data} = await client.from("play_info").select("*").eq("username",inputName).eq("password",inputPwd);
+  if(data.length <= 0){
+    alert("昵称或者密码填写错误");
+    return;
+  }
+  let userData = data[0];
+  document.getElementById("regContainer").classList.add("hide-box");
+  document.getElementById("loginContainer").classList.add("hide-box");
+  document.getElementById("userInfoPage").classList.remove("hide-box");
+  document.getElementById("showNick").innerText = userData.username;
+  document.getElementById("showSex").innerText = userData.gender;
+  document.getElementById("showAge").innerText = userData.age + " 周岁";
+  document.getElementById("showGameName").innerText = userData.game;
+}
+</script>
+</body>
+</html>

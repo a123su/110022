@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>陪玩人员信息管理后台</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: SimSun, serif;
+    }
+    body {
+      background-color: #e7e7e7;
+    }
+    .main-wrap {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 15px;
+    }
+    /*管理员登录窗口 仿Access窗口样式*/
+    .admin-login-box {
+      background: #efefef;
+      border: 1px solid #828282;
+      margin-top: 45px;
+    }
+    .window-top-bar {
+      background: #727272;
+      color: #ffffff;
+      padding: 10px 14px;
+      font-size: 15px;
+    }
+    .login-inner-content {
+      padding: 32px 20px;
+    }
+    .input-group {
+      margin-bottom: 21px;
+    }
+    .input-group label {
+      font-size: 14px;
+      display: block;
+      margin-bottom: 6px;
+      color: #222222;
+    }
+    .input-group input {
+      width: 100%;
+      padding: 12px 11px;
+      border: 1px solid #949494;
+      background: #f6f6f6;
+      font-size: 15px;
+    }
+    .login-submit-btn {
+      width: 100%;
+      padding: 12px;
+      background: #525252;
+      color: #ffffff;
+      border: none;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .backend-container {
+      display: none;
+    }
+    .search-area {
+      background: #efefef;
+      border: 1px solid #828282;
+      padding: 17px;
+      margin-bottom: 20px;
+    }
+    #searchNameInput {
+      width: 72%;
+      padding: 11px;
+      border: 1px solid #949494;
+    }
+    .search-btn {
+      padding: 11px 14px;
+      background: #505050;
+      color: white;
+      border: none;
+    }
+    /*access数据表格样式*/
+    .data-table-style {
+      width: 100%;
+      border-collapse: collapse;
+      background: #f3f3f3;
+      border: 1px solid #888888;
+    }
+    .data-table-style th {
+      background: #d0d0d0;
+      border: 1px solid #919191;
+      padding: 12px 5px;
+      font-size: 14px;
+    }
+    .data-table-style td {
+      border: 1px solid #a8a8a8;
+      padding: 11px 5px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+<div class="main-wrap">
+  <!--管理员登录模块 独立校验，不会被数据库干扰-->
+  <div id="adminLoginBlock" class="admin-login-box">
+    <div class="window-top-bar">后台管理员登录窗口</div>
+    <div class="login-inner-content">
+      <div class="input-group">
+        <label>管理员账号</label>
+        <input type="text" id="adminAccountInput">
+      </div>
+      <div class="input-group">
+        <label>管理员密码</label>
+        <input type="password" id="adminPwdInput">
+      </div>
+      <button class="login-submit-btn" onclick="adminLoginCheck()">登入管理后台</button>
+    </div>
+  </div>
+
+  <!--后台数据管理页面-->
+  <div id="backendPage" class="backend-container">
+    <div class="search-area">
+      <input placeholder="输入陪玩姓名进行查询" id="searchNameInput">
+      <button class="search-btn" onclick="searchPlayUser()">信息查询</button>
+    </div>
+    <table class="data-table-style">
+      <thead>
+        <tr>
+          <th>注册昵称</th>
+          <th>性别</th>
+          <th>实际年龄</th>
+          <th>接单游戏</th>
+        </tr>
+      </thead>
+      <tbody id="tableDataBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// 已填入你的Supabase参数
+const SUPABASE_URL = "https://bmgnlephlybmuigixrlh.supabase.co";
+const ANON_KEY = "sb_secret_ZTZYNCqVp2t73cwb2V5bwQ_ZdGeJdfX";
+const supabaseClient = supabase.createClient(SUPABASE_URL.trim(), ANON_KEY.trim());
+
+//固定管理员账号密码
+const fixedAdminAccount = "苏先生";
+const fixedAdminPassword = "13579qetA";
+
+//管理员登录校验（纯本地判断，和数据库拆分，不会登录卡死）
+function adminLoginCheck(){
+  let inputAcc = document.getElementById("adminAccountInput").value.trim();
+  let inputPwd = document.getElementById("adminPwdInput").value.trim();
+  if(inputAcc === fixedAdminAccount && inputPwd === fixedAdminPassword){
+    document.getElementById("adminLoginBlock").style.display = "none";
+    document.getElementById("backendPage").style.display = "block";
+    loadAllCloudData();
+  }else{
+    alert("管理员账号或者密码输入错误，请核对字符大小写");
+  }
+}
+
+//加载数据库全部注册数据
+async function loadAllCloudData(){
+  const {data} = await supabaseClient.from("play_info").select("username,gender,age,game");
+  renderTableData(data);
+}
+
+//昵称模糊检索数据
+async function searchPlayUser(){
+  let keyword = document.getElementById("searchNameInput").value.trim();
+  const {data} = await supabaseClient.from("play_info")
+  .select("username,gender,age,game")
+  .ilike("username",`%${keyword}%`);
+  renderTableData(data);
+}
+
+//表格数据渲染函数
+function renderTableData(arrList){
+  let htmlStr = "";
+  const tableBox = document.getElementById("tableDataBody");
+  if(arrList.length === 0){
+    tableBox.innerHTML = `<tr><td colspan="4" style="text-align:center">暂无匹配人员数据记录</td>`;
+    return;
+  }
+  arrList.forEach(item=>{
+    htmlStr += `
+    <tr>
+      <td>${item.username}</td>
+      <td>${item.gender}</td>
+      <td>${item.age}</td>
+      <td>${item.game}</td>
+    </tr>`;
+  })
+  tableBox.innerHTML = htmlStr;
+}
+</script>
+</body>
+</html>
